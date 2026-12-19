@@ -25,6 +25,11 @@ SECTIONS
 	.rodata ALIGN (4K) : AT (ADDR (.rodata) - 0xC0000000)
 	{
 		*(.rodata)
+
+		/* list of kernel module initialisation functions. */
+		__module_init_start = .;
+        KEEP(*(SORT(.module_init.*)))
+        __module_init_end = .;
 	}
 	.data ALIGN (4K) : AT (ADDR (.data) - 0xC0000000)
 	{

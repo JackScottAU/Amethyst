@@ -54,4 +54,11 @@ getCanvas() -> object has links to methods to draw cursor, switch buffers, etc
 
 ## PCI
 
-Create a sort-of hash table of drivers. Key is PCI class, sub key is subclass, then have a linked list of drivers by vendor/model IDs. The final driver in the list is a generic driver for that class/subclass of PCI device. If no drivers exist even generic one, then we fall back to an "Unknown PCI Device" driver.
+The PCI bus driver is responsible for finding PCI devices. It will then use pci_initialiseFromDatabase() to find a 
+driver to use to initialise the device. The search function iterates over two tables. The first is a specific 
+vendor/device table. If no driver is found in that, a generic driver will be loaded from the class/subclass/if table. 
+Each device is responsible for providing the name as specifically as possible.
+
+Create a sort-of hash table of drivers. Key is PCI class, sub key is subclass, then have a linked list of drivers by 
+vendor/model IDs. The final driver in the list is a generic driver for that class/subclass of PCI device. If no drivers 
+exist even generic one, then we fall back to an "Unknown PCI Device" driver.

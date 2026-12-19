@@ -74,6 +74,14 @@ Needs:
 - Basic system calls
 - Executable loading from file
 
+## Kernel Modules
+
+We have a module registration system that means we don't necessarily need to keep central track of drivers for example.
+
+Each module can call MODULE_REGISTER(callback), the callback will be run after the core kernel (cpu, ram, etc) is loaded, but before devices are enumerated and initialised.
+
+The job of this callback will be to add the module's abilities to the various tables (PCI tables, etc) so that when driver initialisation etc happens afterwards, the resources in that module can be found.
+
 ## Ring 3
 
 For ring 3:

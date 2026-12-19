@@ -10,6 +10,7 @@
 #include <Drivers/gfx-virtual-bochs.h>
 #include <Drivers/piixide.h>
 #include <Drivers/gfx-ati-r128.h>
+#include <Drivers/isaBridge.h>
 #include <debug.h>
 
 struct pci_deviceName {
@@ -26,8 +27,12 @@ struct pci_classDeviceName {
     deviceTree_Entry* (* initialisationFunction)(pciBus_Entry*);
 };
 
+
+// Generic = we have a driver.
+// Unknown = we don't have a driver.
 const struct pci_classDeviceName classDeviceNames[] = {
     { 1, 1, "Generic PCI IDE Controller", piixide_initialise }, 
+    { 6, 1, "Generic PCI-to-ISA Bridge", isaBridge_initialise },
     { 255, 255, "DUMMY ENTRY - END OF TABLE", NULL }
 };
 
@@ -102,31 +107,21 @@ const struct pci_deviceName deviceNames[] = {
 /// @param device 
 /// @return 
 char* pci_getNameFromDatabase(pciBus_Entry* entry) {
-
-    debug(LOGLEVEL_DEBUG, "Naming: %h,%h,%h,%h", entry->vendorID, entry->deviceID, entry->classID, entry->subClassID);
-
     struct pci_deviceName* deviceNameEntry = deviceNames;
-
     while (deviceNameEntry->vendor != 0xFFFF && deviceNameEntry->device != 0xFFFF) {
-        debug(LOGLEVEL_ERROR, "1");
         if (deviceNameEntry->vendor == entry->vendorID && deviceNameEntry->device == entry->deviceID) {
-            debug(LOGLEVEL_ERROR, "%s", deviceNameEntry->name);
             return deviceNameEntry->name;
         }
 
-            debug(LOGLEVEL_ERROR, "3");
         deviceNameEntry++;
     }
 
     struct pci_classDeviceName* classDevice = classDeviceNames;
     while (classDevice->class != 0xFF && classDevice->subclass != 0xFF) {
-            debug(LOGLEVEL_ERROR, "4");
         if (classDevice->class == entry->classID && classDevice->subclass == entry->subClassID) {
-            debug(LOGLEVEL_ERROR, "5");
             return classDevice->name;
         }
 
-            debug(LOGLEVEL_ERROR, "6");
         classDevice++;
     }
 
@@ -138,17 +133,11 @@ char* pci_getNameFromDatabase(pciBus_Entry* entry) {
 /// @param device 
 /// @return 
 deviceTree_Entry* pci_initialiseFromDatabase(pciBus_Entry* entry) {
-
-    debug(LOGLEVEL_DEBUG, "Initing: %h,%h,%h,%h", entry->vendorID, entry->deviceID, entry->classID, entry->subClassID);
-
     struct pci_deviceName* deviceNameEntry = deviceNames;
-
     while (deviceNameEntry->vendor != 0xFFFF && deviceNameEntry->device != 0xFFFF) {
         if (deviceNameEntry->vendor == entry->vendorID && deviceNameEntry->device == entry->deviceID) {
             if(deviceNameEntry->initialisationFunction != NULL) {
                 return deviceNameEntry->initialisationFunction(entry);
-            } else{
-                return NULL;
             }
         }
 
@@ -160,8 +149,6 @@ deviceTree_Entry* pci_initialiseFromDatabase(pciBus_Entry* entry) {
         if (classDevice->class == entry->classID && classDevice->subclass == entry->subClassID) {
             if(classDevice->initialisationFunction != NULL) {
                 return classDevice->initialisationFunction(entry);
-            } else{
-                return NULL;
             }
         }
 

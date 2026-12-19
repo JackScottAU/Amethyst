@@ -18,6 +18,7 @@
 #include <debug.h>
 #include <amethyst.h>
 #include <thread.h>
+#include <module.h>
 
 #include <Drivers/serial.h>
 #include <Drivers/ps2controller.h>
@@ -186,6 +187,16 @@ void kernel_initialise(uint32 magicNumber, struct multiboot_info* multibootData)
     memoryManager_mapPhysicalMemoryPage(pg, (void*)0xC0400000, (void*)0x00400000, 1024);    // we now have another 4 megs to play with!
 
     deviceTree_build();
+
+
+    debug(LOGLEVEL_CRITICAL, "Module Address: %h", __module_init_start);
+    debug(LOGLEVEL_CRITICAL, "Module Address: %h", __module_init_end);
+
+    // Load kernel modules. 
+    for (module_init_fn_t* fn = __module_init_start; fn < __module_init_end; fn++) {
+        (*fn)();
+    }
+
 
     // We now have a QEMU display adapter somewhere in the device tree, and it knows where it is, so we can use it.
      qemuVga_setMode(1024, 768);
