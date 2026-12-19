@@ -9,8 +9,10 @@
 
 #include <Types.h>
 
+#include <deviceTree.h>
+#include <Drivers/pciBus.h>
 
-
-char* pci_getNameFromVendorAndDevice(uint16 vendor, uint16 device);
+char* pci_getNameFromDatabase(pciBus_Entry* entry);
+deviceTree_Entry* pci_initialiseFromDatabase(pciBus_Entry* entry);
 
 #endif  // DRIVERS_PCI_DEVICENAMES_H_

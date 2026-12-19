@@ -28,29 +28,6 @@
 
 bool pci_isMultiFunctionDevice(uint8 bus, uint8 slot);
 
-// PCI Bus Class names. If we can get these within 34 characters length we can use in display table below.
-const char* classNames[] = {
-    "Unknown                           ",
-    "Mass Storage Controller           ",
-    "Network Controller                ",
-    "Display Controller                ",
-    "Multimedia Controller             ",
-    "Memory Controller                 ",
-    "Bridge Device                     ",
-    "Simple Communications Controller  ",
-    "Base System Peripheral            ",
-    "Input Device                      ",
-    "Docking Station                   ",
-    "Processor                         ",
-    "Serial Bus Controller             ",
-    "Wireless Controller               ",
-    "Intelligent I/O Controller        ",
-    "Satellite Communication Controller",
-    "Encryption/Decryption Controller  ",
-    "Signal Processing Controller      ",
-    "Reserved                          "
-};
-
 pciBus_Entry* pci_busEntries;
 pciBus_Entry* pci_currentEntry;
 
@@ -65,72 +42,75 @@ deviceTree_Entry* pciBus_initialise(void) {
     return pci_addDevicesToTree();
 }
 
+void pciBus_AddResourcesFromPCIEntry(deviceTree_Entry* device, pciBus_Entry* pciEntry)
+{
+            device->Resources = memoryManager_allocate(sizeof(DeviceResource) * 7);     // brute force maximum for a pci device
+
+    int i = 0;
+
+    uint32 irq = pci_readConfigurationRegister(pciEntry->bus, pciEntry->slot, pciEntry->function, 0x3C) & 0x000000FF;
+    if (irq > 0) {
+        device->Resources[i].Type = DEVICE_RESOURCETYPE_IRQ;
+        device->Resources[i].Flags = irq;
+
+        i++;
+    }
+
+    for (int bar = 0; bar < 6; bar++) {
+        uint32 val = pci_getBar(pciEntry->bus, pciEntry->slot, pciEntry->function, bar);
+
+        if (val > 0) {
+            // we have a device.
+            device->Resources[i].Type = DEVICE_RESOURCETYPE_MEM;
+            if (val & 0x01) {
+                device->Resources[i].Type = DEVICE_RESOURCETYPE_IO;
+                val--;
+            }
+            else {
+                // memory bar
+                val = val & 0xFFFFFFF0;
+            }
+
+            device->Resources[i].StartAddress = val;
+            device->Resources[i].Length = pci_getBarSize(pciEntry->bus, pciEntry->slot, pciEntry->function, bar);
+
+            i++;
+        }
+    }
+
+    device->ResourceCount = i;
+}
+
 deviceTree_Entry* pci_addDevicesToTree(void) {
     pci_currentEntry = pci_busEntries;
 
     // Assume the first device is the root hub.
-    deviceTree_Entry* root = memoryManager_allocate(sizeof(deviceTree_Entry));
-    root->next = NULL;
-    root->child = NULL;
-    root->name = pci_getNameFromVendorAndDevice(pci_currentEntry->vendorID, pci_currentEntry->deviceID);
+    char* name = pci_getNameFromDatabase(pci_currentEntry);
+    deviceTree_Entry* root = deviceTree_createDevice(name, DEVICETREE_TYPE_PCI, pci_currentEntry);
 
     pci_currentEntry = pci_currentEntry->next;
     while (pci_currentEntry->next != 0x0) {
-        if (pci_currentEntry->vendorID == 0x1234 && pci_currentEntry->deviceID == 0x1111) {
-            deviceTree_Entry* device = qemuVga_initialise(pci_currentEntry);
+        
+        char* name = pci_getNameFromDatabase(pci_currentEntry);
 
-            deviceTree_addChild(root, device);
-        } else if (pci_currentEntry->classID == 1 && pci_currentEntry->subClassID == 1) {
-            // TODO(JackScottAU): make this whole device detection thing better.
-            deviceTree_Entry* device = piixide_initialise(pci_currentEntry);
+        deviceTree_Entry* device = pci_initialiseFromDatabase(pci_currentEntry);
 
-            deviceTree_addChild(root, device);
-        } else if (pci_currentEntry->vendorID == 0x1002 && (pci_currentEntry->deviceID == 0x5046 || pci_currentEntry->deviceID == 0x5446)) {
-            deviceTree_Entry* device = atiRage128_initialise(pci_currentEntry);
+        if(device == NULL)
+        {
+            // Create a generic PCI device.
+            device = deviceTree_createDevice(name, DEVICETREE_TYPE_PCI, pci_currentEntry);
+        }
+        else{
+            // Use name from register instead of init function name, so we can override name of generic devices with specific devices where known.
+            device->name = name;
+        }
 
-            deviceTree_addChild(root, device);
-        } else {
-            char* name = pci_getNameFromVendorAndDevice(pci_currentEntry->vendorID, pci_currentEntry->deviceID);
+        deviceTree_addChild(root, device);
 
-            deviceTree_Entry* device = deviceTree_createDevice(name, DEVICETREE_TYPE_PCI, pci_currentEntry);
-
-            device->Resources = memoryManager_allocate(sizeof(DeviceResource) * 7);     // brute force maximum for a pci device
-
-            int i = 0;
-
-            uint32 irq = pci_readConfigurationRegister(pci_currentEntry->bus, pci_currentEntry->slot, pci_currentEntry->function, 0x3C) & 0x000000FF;
-            if (irq > 0) {
-                device->Resources[i].Type = DEVICE_RESOURCETYPE_IRQ;
-                device->Resources[i].Flags = irq;
-
-                i++;
-            }
-
-            for (int bar = 0; bar < 6; bar++) {
-                uint32 val = pci_getBar(pci_currentEntry->bus, pci_currentEntry->slot, pci_currentEntry->function, bar);
-
-                if (val > 0) {
-                    // we have a device.
-                    device->Resources[i].Type = DEVICE_RESOURCETYPE_MEM;
-                    if (val & 0x01) {
-                        device->Resources[i].Type = DEVICE_RESOURCETYPE_IO;
-                        val--;
-                    }
-                    else {
-                        // memory bar
-                        val = val & 0xFFFFFFF0;
-                    }
-
-                    device->Resources[i].StartAddress = val;
-                    device->Resources[i].Length = pci_getBarSize(pci_currentEntry->bus, pci_currentEntry->slot, pci_currentEntry->function, bar);
-
-                    i++;
-                }
-            }
-
-            device->ResourceCount = i;
-
-            deviceTree_addChild(root, device);
+        // If the initialisation didn't set the resources up, do this now.
+        if(device->ResourceCount == 0)
+        {
+            pciBus_AddResourcesFromPCIEntry(device, pci_currentEntry);
         }
 
         pci_currentEntry = pci_currentEntry->next;
@@ -149,7 +129,7 @@ void pciBus_printDeviceInformation(void (*putChar)(char), pciBus_Entry* device, 
     stream_printf(putChar, "Model ID: %h | ", device->deviceID);
     stream_printf(putChar, "Revision: %h | ", device->revision);
 
-    stream_printf(putChar, "Class: %d:%d\n", device->classID, device->subClassID, classNames[device->classID]);
+    stream_printf(putChar, "Class: %d:%d\n", device->classID, device->subClassID);
 }
 
 uint32 pci_getBar(uint8 bus, uint8 slot, uint8 function, uint8 bar) {
@@ -163,8 +143,6 @@ uint32 pci_getBar(uint8 bus, uint8 slot, uint8 function, uint8 bar) {
 
 uint32 pci_getBarSize(uint8 bus, uint8 slot, uint8 function, uint8 bar) {
     uint32 registerNo = 0x10 + (bar * 4);
-
-    debug(LOGLEVEL_DEBUG, "Register Number: %h", registerNo);
 
     uint32 address = pci_readConfigurationRegister(bus, slot, function, registerNo);
 
@@ -208,6 +186,10 @@ void pci_checkBus(uint8 bus) {
 bool pci_isMultiFunctionDevice(uint8 bus, uint8 slot) {
     uint32 header = pci_readConfigurationRegister(bus, slot, 0, PCIBUS_REGISTER_HEADERTYPE);
 
+    if(header & 0x00800000 && header != 0xFFFFFFFF) {
+        debug(LOGLEVEL_WARNING, "Device %h:%h is multifunction: %h", bus, slot, header);
+    }
+
     return header & 0x00800000;
 }
 
@@ -219,7 +201,7 @@ void pci_checkSlot(uint8 bus, uint8 slot) {
         uint32 deviceAndVendor = pci_readConfigurationRegister(bus, slot, function, PCIBUS_REGISTER_DEVICE_AND_VENDOR);
 
         if ((deviceAndVendor & 0xFFFF) == 0xFFFF)
-            break;
+            continue;
 
         uint32 classRegister = pci_readConfigurationRegister(bus, slot, function, PCIBUS_REGISTER_CLASSCODES);
         uint8 class = (uint8)(classRegister >> 24);

@@ -30,12 +30,11 @@ lint:
 qemu-x86_32: image-x86_32 cd-image
 	@qemu-system-i386 \
 		-no-reboot -no-shutdown \
-		--machine pc -cpu pentium -m 16  \
+		--machine q35 -cpu pentium -m 512  \
 		-cdrom Amethyst.iso \
-		-device VGA \
-		-serial stdio \
-		-device pvpanic
+		-serial stdio
 		
+#		-device VGA \
 #		-device ati-vga,model=rage128pro \
 #		-hda my_virtual_disk.qcow2 \
 #		-device bochs-display  \

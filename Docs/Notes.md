@@ -142,21 +142,22 @@ It may be quantised for output within the video driver.
 
 ### Driver Development Goals and Timeline
 
-Aim to develop full-featured drivers for the following cards:
+The project aims to develop full-featured drivers for the following cards (in rough priority order):
 
-0. Multiboot framebuffer (`gfx-virtual-multiboot`)
-1. QEMU/Bochs Display Adapter (`gfx-virtual-bochs`) - Note this device only provides a raw framebuffer.
-2. Cirrus Logic 5400 Series (`gfx-cirrus-5400`)
-22. Virtio GPU (`gfx-virtual-virtio`)
-3. ATI/AMD Rage 128 (`gfx-ati-r128`)
-4. Intel Graphics (`gfx-intel-xxx`) - Will require multiple drivers for the entire range I suspect?
-5. VGA (`gfx-virtual-vga`) - the ultimate fallback.
+1. QEMU/Bochs Display Adapter (`gfx-virtual-bochs`)
+2. Virtio GPU (`gfx-virtual-virtio`)
+3. VGA (`gfx-virtual-vga`)
+4. Cirrus Logic 5400 Series (`gfx-cirrus-5400`)
+5. ATI/AMD Rage 128 (`gfx-ati-r128`)
+6. Intel Graphics (`gfx-intel-???`)
 
-The reasons for choosing these devices are:
+The Bochs and VirtIO display drivers will be written first to unblock further work on the GUI and other parts of the 
+operating system. After that, a VGA-compatible driver will be written so that testing on real hardware can resume. That
+will enable future development work on drivers for Cirrus Logic, ATI, and Intel cards.
 
--  Each device supports something better than 800x600x16.
--  Each device is testable either virtually or physically (or ideally both).
--  Each device can provide double buffering which is a huge improvement.
+### QEMU/Bochs Display Adapter (`gfx-virtual-bochs`)
+
+Works. Needs to support mode querying, and a software implementation of a cursor, plus double buffering.
 
 ### Cirrus Logic 5400 Series
 
@@ -174,6 +175,8 @@ One tricky bit is that this device uses additional resources, including the VGA 
 https://theretroweb.com/chip/documentation/cl-gd5446technical-6456556f945a1573066314.pdf
 
 ### ATI Rage 128 (`gfx-ati-r128`)
+
+As of July 2026 we have a driver that somewhat works in QEMU, but fails on real hardware due to not dealing with VCLK properly.
 
 There isn't really a huge benefit to writing this driver: the QEMU emulation of it is very bad and doesn't support mouse pointers or 2D acceleration. The only way to make this worthwhile is to actually work on improving the QEMU driver (which is currently orphaned).
 
@@ -203,6 +206,17 @@ And based on the pixel clock, we can determine the memory clock? Getting referen
 - Set VCLK somehow.
 - Set CRTC.
 - Enable things again.
+
+### Intel Graphics
+
+Intel Graphics:
+1998-2010 is gen 1 to gen 4, chipset graphics.
+2010-2022 is gen 5 to gen 12ish, cpu graphics.
+2022+ is intel arc graphics.
+
+all seem to use roughly the same driver (for example, my G35 driver documentation is the same as that for the G45).
+
+The i740 is very different though.
 
 ## Executables
 
