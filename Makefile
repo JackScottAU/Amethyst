@@ -6,7 +6,7 @@ LD	:= i586-elf-gcc
 #Options:
 WARNINGS	:= -Wall -Wextra -pedantic -Wshadow -Wpointer-arith -Wcast-align -Wno-discarded-qualifiers -Wwrite-strings -Wmissing-prototypes -Wmissing-declarations -Wredundant-decls -Wnested-externs -Winline -Wno-long-long -Wuninitialized -Wno-unused-parameter
 CFLAGS		:= -nostdlib -fno-builtin -nostartfiles -nodefaultlibs -I Source/Includes -std=c2x $(WARNINGS)
-CPPFLAGS	:= -nostdlib -fno-builtin -nostartfiles -nodefaultlibs -I Source/Includes -ffreestanding -O2 -Wall -Wextra -fno-exceptions -fno-rtti  -include ./Source/Includes/cppsupport.hpp
+CXXFLAGS	:= -nostdlib -fno-builtin -nostartfiles -nodefaultlibs -I Source/Includes -ffreestanding -O2 -Wall -Wextra -fno-exceptions -fno-rtti  -include ./Source/Includes/cppsupport.hpp
 
 #Top-level targets:
 .DEFAULT_GOAL := x86_32
@@ -71,13 +71,15 @@ resources:
 	@cp Resources/Fonts Build -r
 	@cp Resources/Images Build -r
 
+C_SRCS := $(shell find Source -name '*.c')
+CPP_SRCS := $(shell find Source -name '*.cpp')
+GAS_SRCS := $(shell find Source -name '*.S')
+ASM_SRCS := $(shell find Source -name '*.asm')
+OBJS := $(C_SRCS:.c=.o) $(CPP_SRCS:.cpp=.o) $(GAS_SRCS:.S=.o) $(ASM_SRCS:.asm=.o)
+#DEPS := $(OBJS:.o=.d)
+
 #Custom file build targets:
-Build/kernel32: Source/arch/x86_32/multiboot.o Source/arch/x86_32/entry.o Source/kernel.o Source/shell.o Source/MouseMoveEvent.o Source/arch/x86_32/physicalMemory.o  \
-				Source/graphics.o Source/StandardIO.o Source/arch/x86_32/taskswitch.o Source/arch/x86_32/thread.o Source/library/memory.o Source/cpuid.o Source/debug.o Source/library/fifobuffer.o \
-	 			Source/arch/x86_32/rootDevice.o Source/stream.o Source/deviceTree.o Source/arch/x86_32/portIO.o Source/arch/x86_32/gdt.o \
-	  			Source/arch/x86_32/interrupts_setup.o Source/arch/x86_32/interrupts_handler.o Source/arch/x86_32/interrupts_stubs.o Source/Clock.o Source/memoryManager.o Source/library/string.o \
-				Source/drivers/pciBus.o Source/drivers/pci/deviceNames.o Source/drivers/ps2controller.o Source/drivers/keyboard.o Source/drivers/mouse.o Source/drivers/serial.o Source/drivers/piixide.o Source/drivers/gfx-virtual-bochs.o Source/drivers/gfx-ati-r128.o Source/drivers/isaBridge.o \
-				Source/GUI/Widget.o Source/GUI/Desktop.o Source/GUI/Window.o Source/GUI/TextConsole.o Source/GUI/TextLabel.o Source/GUI/TargaImage.o Source/samplemodule.o
+Build/kernel32: $(OBJS)
 	-@mkdir -p Build
 	@$(LD) -T Resources/Linker-Script.ld -ffreestanding -nostdlib -lgcc -o $@ $^
 
@@ -86,7 +88,7 @@ Build/kernel32: Source/arch/x86_32/multiboot.o Source/arch/x86_32/entry.o Source
 	@$(CC) $(CFLAGS) -c $< -o $@
 
 %.o: %.cpp
-	@$(CC) $(CPPFLAGS) -c $< -o $@
+	@$(CC) $(CXXFLAGS) -c $< -o $@
 
 %.o: %.S
 	@$(CC) $(CFLAGS) -c $< -o $@
