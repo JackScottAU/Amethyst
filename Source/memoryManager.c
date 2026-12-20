@@ -263,23 +263,3 @@ void memoryManager_init(struct multiboot_memoryMapNode* memNode, uint32 length, 
     //Print this out, just for debugging purposes.
     //memoryManager_debug_printFreeMemoryList();*/
 }
-
-
-/**
- * Print out the complete list of free memory regions in the system.
- */
-void memoryManager_debug_printFreeMemoryList(void) {
-    uint32 total = 0;
-
-    memoryManager_freeMemoryNode* current = memoryManager_firstFreeNode;
-    while ((uint32) current != END_OF_MEMORY_LIST) {
-//      vgaConsole_printf("Free memory block: %h (start) ... %h (length) (%h)\n",
-//      (uint32)current->address, (uint32)current->length, current);
-
-        total += current->length;
-
-        current = current->next;
-    }
-
-//  vgaConsole_printf("Available memory:\t%h\n", total);
-}

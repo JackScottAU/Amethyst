@@ -19,7 +19,7 @@ clean:
 
 x86_32: clean qemu-x86_32
 
-k: Build/kernel32
+k: clean Build/kernel32
 
 kernel-x86_32: Build/kernel32
 

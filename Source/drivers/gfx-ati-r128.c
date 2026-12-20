@@ -78,8 +78,6 @@ deviceTree_Entry* atiRage128_initialise(pciBus_Entry* pciDetails) {
     // BAR1 : IO_BASE (mirror of first part of reg_base)
     // BAR2 : REG_BASE
 
-    // can now read registers.
-    volatile uint32* regs = (uint32*) 0xFFBFC000;
 
 
     deviceTree_Entry* device = deviceTree_createDevice("ATI Rage 128 Display Adapter", DEVICETREE_TYPE_PCI, pciDetails);
@@ -97,7 +95,7 @@ deviceTree_Entry* atiRage128_initialise(pciBus_Entry* pciDetails) {
 
     device->Resources[0].Type = DEVICE_RESOURCETYPE_MEM;
     device->Resources[0].StartAddress = bar0;
-    device->Resources[0].Length = pci_getBarSize(bus, slot, function, 0);
+    device->Resources[0].Length = bar0size;
     device->Resources[1].Type = DEVICE_RESOURCETYPE_MEM;
     device->Resources[1].StartAddress = bar2;
     device->Resources[1].Length = 0x4000;  // 16KiB
@@ -113,29 +111,10 @@ deviceTree_Entry* atiRage128_initialise(pciBus_Entry* pciDetails) {
 
     atiRage128_device = device;
 
-    // Pick our video mode.
-    VideoMode* mode = &videoMode1024x768;
-
-  //  atiRage128_setMode(mode);
-
-/*
-    // fill cursor memnory with something, even if it makes no sense
-    uint32* fbmem = (uint32*) 0xFFF00000;   // skip 3meg
-    for (int i = 0; i < 64 * 64; i++) {
-        fbmem[i] = 0x8888CCCC + i;
-    }
-
-    regs[ATIRAGE128_REGOFFSET_CUR_OFFSET] = 0x300000;   // 3mb
-    regs[ATIRAGE128_REGOFFSET_CUR_HORZ_VERT_POSN] = 220 << 16 | 300;    // pos
-    regs[ATIRAGE128_REGOFFSET_CUR_CLR0] = 220 << 16 | 300 | 120 << 8;
-    regs[ATIRAGE128_REGOFFSET_CUR_CLR1] = 120 << 16 | 200 | 80 << 8;*/
-
     return device;
 }
 
 void atiRage128_setMode(VideoMode* mode) {
-    volatile uint32* regs = (uint32*) 0xFFBFC000;
-
     uint32 hSyncStart = (mode->hRes + mode->hFront) / 8;
     uint32 hSyncWidth = mode->hSync / 8;
     uint32 hTotal = (mode->hRes + mode->hFront + mode->hSync + mode->hBack) / 8;

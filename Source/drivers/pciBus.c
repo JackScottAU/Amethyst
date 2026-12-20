@@ -27,6 +27,7 @@
 #define PCIBUS_REGISTER_ROMADDRESS          0x30
 
 bool pci_isMultiFunctionDevice(uint8 bus, uint8 slot);
+void pciBus_AddResourcesFromPCIEntry(deviceTree_Entry* device, pciBus_Entry* pciEntry);
 
 pciBus_Entry* pci_busEntries;
 pciBus_Entry* pci_currentEntry;
@@ -85,8 +86,8 @@ deviceTree_Entry* pci_addDevicesToTree(void) {
     pci_currentEntry = pci_busEntries;
 
     // Assume the first device is the root hub.
-    char* name = pci_getNameFromDatabase(pci_currentEntry);
-    deviceTree_Entry* root = deviceTree_createDevice(name, DEVICETREE_TYPE_PCI, pci_currentEntry);
+    char* rootName = pci_getNameFromDatabase(pci_currentEntry);
+    deviceTree_Entry* root = deviceTree_createDevice(rootName, DEVICETREE_TYPE_PCI, pci_currentEntry);
 
     pci_currentEntry = pci_currentEntry->next;
     while (pci_currentEntry->next != 0x0) {

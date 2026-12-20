@@ -167,6 +167,8 @@ uint8 ps2controller_getFirstIdentifyByte(uint8 channel) {
     ps2controller_sendByteToDevice(channel, 0xF4);
     ps2controller_waitForRead();
     ps2controller_receiveByteFromDevice(channel);
+
+    return ident;
 }
 
 void ps2controller_disableInterrupts() {
