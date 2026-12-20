@@ -26,7 +26,7 @@ void canvas_drawRect(Canvas* canvas, uint16 x, uint16 y, uint16 w, uint16 h, uin
 /**
  * Copies width*height pixels from startx,starty to endx,endy.
  */
-// void canvas_copy(Canvas* canvas, uint32 startx, uint32 starty, uint32 endx, uint32 endy, uint32 width, uint32 height);
+void canvas_copy(Canvas* from, Canvas* to, uint32 fromX, uint32 fromY, uint32 toX, uint32 toY, uint32 width, uint32 height);
 
 #ifdef __cplusplus
 }

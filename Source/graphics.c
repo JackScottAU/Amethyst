@@ -6,6 +6,7 @@
 
 #include <Graphics/canvas.h>
 #include <Graphics/screenfont.h>
+#include <debug.h>
 
 void canvas_putPixel(Canvas* canvas, uint32 x, uint32 y, uint32 colour) {
     uint32* screen = canvas->framebuffer;
@@ -16,6 +17,28 @@ void canvas_drawRect(Canvas* canvas, uint16 x, uint16 y, uint16 w, uint16 h, uin
     for (uint16 i = 0; i < h; i++) {
         for (uint16 j = 0; j < w; j++) {
             canvas_putPixel(canvas, x + j, y + i, colour);
+        }
+    }
+}
+
+void canvas_copy(Canvas* from, Canvas* to, uint32 fromX, uint32 fromY, uint32 toX, uint32 toY, uint32 width, uint32 height)
+{
+    // TODO: optimise the fuck out of this.
+    // TODO: wraparound checks.
+
+    uint32* screenFrom = from->framebuffer;
+    uint32* screenTo = to->framebuffer;
+
+    for(uint32 iY = 0; iY < height; iY++)
+    {
+        for(uint32 iX = 0; iX < width; iX++) {
+            uint32 fromIndex = (from->width * (fromY + iY)) + (fromX + iX);
+            uint32 toIndex = (to->width * (toY + iY)) + (toX + iX);
+
+       //     debug(LOGLEVEL_DEBUG, "From: %h", fromIndex);
+//            debug(LOGLEVEL_DEBUG, "To: %h, %h, %h, %h, %h, %h", toIndex, to->width, toY, iY, toX, iX);
+
+            screenTo[toIndex] = screenFrom[fromIndex];
         }
     }
 }

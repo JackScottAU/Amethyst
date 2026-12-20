@@ -26,10 +26,17 @@ class Desktop : public Widget {
 
   private:
     ScreenFont* font;
+    Canvas* mouseBacking;
     const char* text;
-    uint16 mouseX;
-    uint16 mouseY;
+    sint16 mouseX; // you would think this would need to be unsigned, but it's easier if it's signed because we can do the wraparound checks easier.
+    sint16 mouseY;
     void DrawMouse();
+
+    /// @brief Copies the mouse backing buffer to where the mouse currently is (removes the mouse pointer - step 1).
+    void CopyMouseBufferToCanvas();
+
+    /// @brief Copies the main canvas where the mouse is to the mouse backing buffer (step 2, after mouse position changes).
+    void CopyCanvasToMouseBuffer();
 };
 
 #endif  // INCLUDES_GRAPHICS_DESKTOP_HPP_

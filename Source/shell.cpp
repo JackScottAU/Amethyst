@@ -51,8 +51,6 @@ void Shell::ProcessLine() {
 
     char* line = strings[0];
 
-    debug(LOGLEVEL_DEBUG, "addr of line: %h", line);
-
     if (*line == 0) {
         debug(LOGLEVEL_WARNING, "No input to shell.");
         return;

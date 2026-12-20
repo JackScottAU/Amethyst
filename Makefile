@@ -10,7 +10,7 @@ CXXFLAGS	:= -nostdlib -fno-builtin -nostartfiles -nodefaultlibs -I Source/Includ
 
 #Top-level targets:
 .DEFAULT_GOAL := x86_32
-.PHONY: all clean cd-image hdd-image floppy-image lint qemu x86_32 kernel-x86_32 image-x86_32 qemu-x86_32 resources
+.PHONY: all clean cd-image hdd-image floppy-image lint qemu x86_32 kernel-x86_32 image-x86_32 qemu-x86_32 resources k
 
 clean:
 	-@rm -rf Build
@@ -18,6 +18,8 @@ clean:
 	-@rm -f  Amethyst.iso
 
 x86_32: clean qemu-x86_32
+
+k: Build/kernel32
 
 kernel-x86_32: Build/kernel32
 

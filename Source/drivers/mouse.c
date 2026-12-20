@@ -33,7 +33,7 @@ void mouse_interruptHandler(uint32 eventData);
 
 void mouse_interruptHandler(uint32 eventData) {
     uint8 data = portIO_read8(0x60);
-    debug(LOGLEVEL_DEBUG, "Mouse data received: %h", data);
+    debug(LOGLEVEL_TRACE, "Mouse data received: %h", data);
 
     mouseBytes[currentMouseByte] = data;
     currentMouseByte++;
@@ -56,7 +56,7 @@ void mouse_interruptHandler(uint32 eventData) {
             mouseEvent.y = mouseBytes[2];
         }
 
-        debug(LOGLEVEL_INFO, "Mouse X: %d, Mouse Y: %d", mouseEvent.x, mouseEvent.y);
+        debug(LOGLEVEL_TRACE, "Mouse X: %d, Mouse Y: %d", mouseEvent.x, mouseEvent.y);
 
         // The intermediary that sends the mouse event to the GUI.
         sortOfMouse_HandleEvent(mouseEvent.x, mouseEvent.y * -1);
